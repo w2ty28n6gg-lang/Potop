@@ -1,0 +1,164 @@
+<!DOCTYPE html>
+<html lang="sl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>POTOP</title>
+<style>
+*{box-sizing:border-box}
+body{
+ margin:0;font-family:Arial,sans-serif;
+ background:linear-gradient(180deg,#061b35,#075985,#0891b2);
+ color:white;min-height:100vh;text-align:center;
+ display:flex;justify-content:center;align-items:center;
+ padding:20px
+}
+.game{
+ width:100%;max-width:430px;background:#082f49;
+ border:2px solid #38bdf8;border-radius:25px;
+ padding:25px;box-shadow:0 10px 40px #001a2b
+}
+h1{font-size:48px;letter-spacing:8px;margin:5px}
+.subtitle{color:#bae6fd;margin-bottom:25px}
+.stats{display:flex;justify-content:space-around;margin:20px 0}
+.stat{background:#164e63;padding:12px;border-radius:12px;flex:1;margin:4px}
+.stat strong{display:block;font-size:25px;margin-top:5px}
+#question{font-size:22px;min-height:75px;margin:25px 0}
+.answers{display:grid;gap:12px}
+button{
+ border:0;border-radius:12px;padding:15px;
+ font-size:17px;font-weight:bold;cursor:pointer
+}
+.answer{background:#e0f2fe;color:#082f49}
+.answer:active{transform:scale(.98)}
+#message{min-height:28px;margin:15px 0;font-weight:bold}
+.mainbtn{background:#38bdf8;color:#082f49;width:100%;margin-top:12px}
+#gameArea{display:none}
+#depthBar{height:15px;background:#164e63;border-radius:20px;overflow:hidden}
+#depthFill{height:100%;width:0%;background:#67e8f9;transition:width .3s}
+.small{color:#bae6fd;font-size:14px}
+</style>
+</head>
+<body>
+<div class="game">
+ <h1>POTOP</h1>
+ <div class="subtitle">Koliko daleč prideš?</div>
+
+ <div id="startScreen">
+  <p>Odgovarjaj pravilno in se dviguj proti gladini!</p>
+  <p>Vsak pravilen odgovor ti doda čas.</p>
+  <button class="mainbtn" onclick="startGame()">ZAČNI IGRO</button>
+ </div>
+
+ <div id="gameArea">
+  <div class="stats">
+   <div class="stat">ČAS<strong id="time">30</strong></div>
+   <div class="stat">TOČKE<strong id="score">0</strong></div>
+   <div class="stat">GLOBINA<strong id="depth">100 m</strong></div>
+  </div>
+  <div id="depthBar"><div id="depthFill"></div></div>
+  <div id="question"></div>
+  <div class="answers" id="answers"></div>
+  <div id="message"></div>
+  <p class="small">Pravilen odgovor: +5 sekund in 10 m navzgor.<br>Napačen odgovor: −5 sekund in 10 m navzdol.</p>
+ </div>
+
+ <div id="endScreen" style="display:none">
+  <h2>IGRE JE KONEC!</h2>
+  <p id="finalScore"></p>
+  <button class="mainbtn" onclick="startGame()">IGRAJ ZNOVA</button>
+ </div>
+</div>
+
+<script>
+const questions=[
+ {q:"Katero je glavno mesto Slovenije?",a:["Maribor","Ljubljana","Celje","Koper"],c:1},
+ {q:"Koliko igralcev ima nogometna ekipa na igrišču?",a:["9","10","11","12"],c:2},
+ {q:"Kateri planet je najbližje Soncu?",a:["Venera","Mars","Merkur","Zemlja"],c:2},
+ {q:"Koliko je 8 × 7?",a:["54","56","64","48"],c:1},
+ {q:"Katera žival je največja na svetu?",a:["Slon","Modri kit","Žirafa","Morski pes"],c:1},
+ {q:"V katerem letu je Slovenija postala samostojna?",a:["1990","1991","1992","1995"],c:1},
+ {q:"Koliko stranic ima šestkotnik?",a:["5","6","7","8"],c:1},
+ {q:"Katera je največja celina?",a:["Afrika","Evropa","Azija","Avstralija"],c:2},
+ {q:"Kateri šport igrajo na Wimbledonu?",a:["Nogomet","Tenis","Golf","Rugby"],c:1},
+ {q:"Koliko minut ima ena ura?",a:["50","60","70","100"],c:1}
+];
+
+let time=30,score=0,depth=100,timer,available=[],current;
+
+function startGame(){
+ clearInterval(timer);
+ time=30;score=0;depth=100;
+ available=[...questions];
+ document.getElementById("startScreen").style.display="none";
+ document.getElementById("endScreen").style.display="none";
+ document.getElementById("gameArea").style.display="block";
+ updateStats();
+ nextQuestion();
+ timer=setInterval(()=>{
+  time--;
+  updateStats();
+  if(time<=0)endGame();
+ },1000);
+}
+
+function nextQuestion(){
+ if(available.length===0)available=[...questions];
+ let index=Math.floor(Math.random()*available.length);
+ current=available.splice(index,1)[0];
+ document.getElementById("question").textContent=current.q;
+ const box=document.getElementById("answers");
+ box.innerHTML="";
+ current.a.forEach((answer,i)=>{
+  let button=document.createElement("button");
+  button.className="answer";
+  button.textContent=answer;
+  button.onclick=()=>checkAnswer(i);
+  box.appendChild(button);
+ });
+}
+
+function checkAnswer(i){
+ const buttons=document.querySelectorAll(".answer");
+ buttons.forEach(b=>b.disabled=true);
+ if(i===current.c){
+  score++;
+  time+=5;
+  depth=Math.max(0,depth-10);
+  document.getElementById("message").textContent="PRAVILNO! Dviguješ se!";
+ }else{
+  time-=5;
+  depth=Math.min(100,depth+10);
+  document.getElementById("message").textContent="NAPAČNO! Potapljaš se globlje.";
+ }
+ updateStats();
+ if(depth===0){
+  endGame(true);
+ }else if(time<=0){
+  endGame();
+ }else{
+  setTimeout(()=>{
+   document.getElementById("message").textContent="";
+   nextQuestion();
+  },900);
+ }
+}
+
+function updateStats(){
+ document.getElementById("time").textContent=time;
+ document.getElementById("score").textContent=score;
+ document.getElementById("depth").textContent=depth+" m";
+ document.getElementById("depthFill").style.width=(100-depth)+"%";
+}
+
+function endGame(won=false){
+ clearInterval(timer);
+ document.getElementById("gameArea").style.display="none";
+ document.getElementById("endScreen").style.display="block";
+ document.getElementById("finalScore").textContent=
+ won?"Dosegel si gladino! Tvoje točke: "+score:
+ "Tvoje končno število točk: "+score;
+}
+</script>
+</body>
+</html>
